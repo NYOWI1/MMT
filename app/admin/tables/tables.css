@@ -1,0 +1,63 @@
+.floor-board .floor-heading {align-items:center;min-height:56px;margin:30px 0 4px}
+.floor-board .floor-heading h1 {margin:0}
+.floor-board .floor-heading .floor-action {width:min(220px,40%);margin:0}
+.floor-board .floor-heading .add-table {background:#000;color:white;width:min(210px,40%)}
+.floor-board .floor-grid {gap:16px 12px}
+.floor-board .floor-stat {height:116px;padding:18px;align-content:space-between}
+.floor-stat:first-child small {color:white}
+.floor-board .floor-stat strong {font-size:32px}
+.floor-board .floor-card {min-height:110px;align-content:space-between;gap:8px}
+.floor-board .floor-card small {line-height:1.4}
+.floor-board h2 {font-size:24px}
+.floor-board .dining-room {margin-top:38px}
+.floor-board .dining-room h2 {margin-bottom:20px}
+.floor-board .floor-scroll th {font-size:13px;font-weight:500;color:#444;border:0;padding:12px 16px}
+.floor-board .floor-scroll td {height:60px;padding:14px 16px}
+.floor-scroll th:first-child {border-radius:8px 0 0 8px}.floor-scroll th:last-child {border-radius:0 8px 8px 0}
+.table-actions {display:grid;gap:12px;margin-top:76px;max-width:884px}
+.table-actions.occupied {grid-template-columns:repeat(3,minmax(0,190px)) minmax(0,280px)}
+.table-actions.available {grid-template-columns:repeat(2,minmax(0,220px));gap:20px}
+.table-actions a {display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;background:#efefef;border-radius:99px;font-size:14px}
+.table-actions a:last-child {background:black;color:white}
+.table-create {margin-top:32px}.table-create input {padding:12px;border:1px solid #ccc;border-radius:8px}
+@media(max-width:850px){.table-actions.occupied {grid-template-columns:repeat(2,minmax(0,1fr))}.table-actions {margin-top:36px}}
+@media(max-width:600px){.floor-board .floor-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.floor-board .floor-stat {height:auto;min-height:96px}.floor-board .floor-stat strong {font-size:25px}.floor-board .floor-heading h1 {font-size:28px}.floor-board .floor-card {padding:12px}.floor-board .staff-links {overflow-x:auto}.floor-scroll table {min-width:550px}}
+@media print {.floor-board .floor-heading {display:none}}
+
+.payment-form {margin-top:60px}
+.payment-form label {display:grid;gap:6px;max-width:460px;font-size:14px;font-weight:500}
+.payment-form select {width:100%;min-height:48px;font:inherit;font-size:16px}
+.payment-actions {display:grid;grid-template-columns:minmax(0,290px) minmax(0,230px);gap:16px;margin-top:58px}
+.payment-actions .floor-action {margin:0;font-size:14px}
+.payment-actions .primary {min-height:48px}
+@media(max-width:600px){.payment-form {margin-top:32px}.payment-actions {margin-top:32px;grid-template-columns:1fr}}
+
+.floor-board .individual-list {margin-top:46px}
+.individual-list table {width:100%;border-spacing:0;table-layout:fixed;text-align:left}
+.individual-list th,.individual-list td {padding:16px;overflow-wrap:anywhere;font-size:14px}
+.individual-list thead th {background:#efefef;font-weight:500;font-size:13px;padding-block:11px}
+.individual-list thead th:first-child {border-radius:8px 0 0 8px}
+.individual-list thead th:last-child {border-radius:0 8px 8px 0;width:31%}
+.individual-list tbody tr {position:relative;height:60px}
+.individual-list tbody :is(th,td) {border-bottom:1px solid #ddd}
+.individual-list tbody a::after {content:'';position:absolute;inset:0}
+.individual-list tbody tr:is(:hover,:focus-within) {background:#f7f7f7}
+.individual-list td span {margin-left:10px}
+@media(max-width:600px){.individual-list th,.individual-list td {padding-inline:8px}.individual-list td span {margin-left:2px}}
+
+.bill-layout:has(.receipt-paper) {gap:34px}
+.receipt-paper {min-height:575px;display:flex;flex-direction:column;padding:24px 20px 42px;font-size:15px}
+.receipt-paper h2 {margin:0 0 18px}
+.receipt-paper p {margin-top:8px;color:#111;font-size:14px}
+.receipt-paper ul {margin:32px 0}
+.receipt-paper .receipt-totals {margin-top:auto}
+.receipt-paper .bill-line {min-height:50px;flex-wrap:nowrap}
+.receipt-paper .bill-line span:last-child {white-space:nowrap}
+.receipt-paper + .bill-actions {padding-top:20px;gap:16px}
+.receipt-paper + .bill-actions .primary {min-height:48px}
+@media(max-width:760px){.receipt-paper {min-height:0;padding:20px}.receipt-paper + .bill-actions {padding:0}}
+@media print {.receipt-paper {min-height:0;padding:0}.receipt-paper ul {margin:16px 0}.receipt-paper .bill-line {min-height:0}}
+
+.table-views {display:flex;justify-content:flex-start;gap:8px;margin:24px 0 0}
+.table-views a {min-width:0;min-height:44px;padding:10px 18px;border-radius:99px;background:#efefef}
+.table-views a[aria-current=page] {background:#000;color:#fff}
