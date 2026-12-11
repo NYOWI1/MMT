@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ServiceBoard } from '@/lib/types';
 import { handleRequest } from './actions';
+import StaffAutoRefresh from './staff-auto-refresh';
 
 export default function RequestLog({
   requests
@@ -13,19 +14,6 @@ export default function RequestLog({
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const router = useRouter();
-  useEffect(() => {
-    function refresh() {
-      if (!document.hidden) router.refresh();
-    }
-    const timer = setInterval(refresh, 4000);
-    window.addEventListener('online', refresh);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener('online', refresh);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [router]);
   async function update(r: ServiceBoard['requests'][number]) {
     setBusy(true);
     setError('');
@@ -41,6 +29,7 @@ export default function RequestLog({
   const rows = requests.filter((r) => filter === 'All' || r.status === filter);
   return (
     <section>
+      <StaffAutoRefresh />
       <div className='section'>
         <h2>Request log</h2>
         <label>

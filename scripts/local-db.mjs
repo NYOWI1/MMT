@@ -78,6 +78,50 @@ export async function openDatabase(root,port){
    const migration=await sql.reserve();
    try{await migration.unsafe(await readFile(new URL('../supabase/migrations/015_edit_menu_items.sql',import.meta.url),'utf8'))}finally{migration.release()}
   }
+  if(!(await sql`select to_regprocedure('public.mmt_save_category(text,integer,text)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/016_menu_categories.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_move_category(text,integer,integer)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/017_category_order.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_set_category_enabled(text,integer,boolean)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/018_category_availability.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_delete_category(text,integer)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/019_delete_menu_categories.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_staff_report(text,date,date,text)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/020_staff_reports.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_staff_overview(text)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/021_staff_overview.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_bill_history(text,integer,bigint,integer)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/022_bill_history.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select position('paymentMethod' in pg_get_functiondef('public.mmt_bill_history(text,integer,bigint,integer)'::regprocedure))>0 as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/023_bill_payment_method.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_bill_history(text,integer,bigint,integer,integer,text,text,text)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/024_bill_history_filters.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select position('bills.customer_id is null' in pg_get_functiondef('public.mmt_bill_history(text,integer,bigint,integer,integer,text,text,text)'::regprocedure))>0 as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/025_combined_bill_history.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
+  if(!(await sql`select to_regprocedure('public.mmt_pay_printed_bill(text,uuid,text,text,text)') as installed`)[0].installed){
+   const migration=await sql.reserve();
+   try{await migration.unsafe(await readFile(new URL('../supabase/migrations/026_pay_on_bill_print.sql',import.meta.url),'utf8'))}finally{migration.release()}
+  }
   await sql.unsafe(await readFile(new URL('../supabase/seed.sql',import.meta.url),'utf8'));
   return {sql,url,close:async()=>{await sql.end();await pg.stop()}};
  }catch(e){await sql.end();await pg.stop();throw e}

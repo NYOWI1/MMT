@@ -15,7 +15,7 @@
 .floor-board .floor-scroll td {height:60px;padding:14px 16px}
 .floor-scroll th:first-child {border-radius:8px 0 0 8px}.floor-scroll th:last-child {border-radius:0 8px 8px 0}
 .table-actions {display:grid;gap:12px;margin-top:76px;max-width:884px}
-.table-actions.occupied {grid-template-columns:repeat(3,minmax(0,190px)) minmax(0,280px)}
+.table-actions.occupied {grid-template-columns:repeat(3,minmax(0,190px))}
 .table-actions.available {grid-template-columns:repeat(2,minmax(0,220px));gap:20px}
 .table-actions a {display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;background:#efefef;border-radius:99px;font-size:14px}
 .table-actions a:last-child {background:black;color:white}
@@ -24,13 +24,9 @@
 @media(max-width:600px){.floor-board .floor-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.floor-board .floor-stat {height:auto;min-height:96px}.floor-board .floor-stat strong {font-size:25px}.floor-board .floor-heading h1 {font-size:28px}.floor-board .floor-card {padding:12px}.floor-board .staff-links {overflow-x:auto}.floor-scroll table {min-width:550px}}
 @media print {.floor-board .floor-heading {display:none}}
 
-.payment-form {margin-top:60px}
-.payment-form label {display:grid;gap:6px;max-width:460px;font-size:14px;font-weight:500}
-.payment-form select {width:100%;min-height:48px;font:inherit;font-size:16px}
-.payment-actions {display:grid;grid-template-columns:minmax(0,290px) minmax(0,230px);gap:16px;margin-top:58px}
-.payment-actions .floor-action {margin:0;font-size:14px}
+.payment-actions {display:grid;grid-template-columns:minmax(0,290px);gap:16px;margin-top:58px}
 .payment-actions .primary {min-height:48px}
-@media(max-width:600px){.payment-form {margin-top:32px}.payment-actions {margin-top:32px;grid-template-columns:1fr}}
+@media(max-width:600px){.payment-actions {margin-top:32px;grid-template-columns:1fr}}
 
 .floor-board .individual-list {margin-top:46px}
 .individual-list table {width:100%;border-spacing:0;table-layout:fixed;text-align:left}
@@ -61,3 +57,7 @@
 .table-views {display:flex;justify-content:flex-start;gap:8px;margin:24px 0 0}
 .table-views a {min-width:0;min-height:44px;padding:10px 18px;border-radius:99px;background:#efefef}
 .table-views a[aria-current=page] {background:#000;color:#fff}
+
+.bill-actions label {display:grid;gap:6px;font-size:14px}
+.bill-actions select {min-height:44px}
+.bill-actions p {font-size:14px}

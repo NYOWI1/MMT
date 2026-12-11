@@ -1,0 +1,16 @@
+.history-filter {display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0 24px}
+.history-filter label {display:grid;gap:6px;font-size:14px}
+.history-filter input {min-height:44px;max-width:100%;border-radius:8px;background:#f3f3f3;padding:10px 14px}
+.history-filter .primary {width:auto;min-height:44px;padding:0 20px}
+.history-filter a,.history-pagination a {display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
+.bill-history tbody th {background:transparent;font-weight:600;padding:14px 16px;border-bottom:1px solid #ddd}
+.bill-history tbody th a {text-decoration:underline}
+.bill-history tbody td small {display:block}
+.history-pagination {justify-content:flex-start;gap:16px}
+.history-pagination a {min-width:0}
+.history-order-links {margin-bottom:8px}
+@media(max-width:700px){.bill-history .staff-links {overflow-x:auto}.bill-history .floor-scroll table {min-width:600px}}
+@media print {.history-order-links {display:none}}
+
+.history-filter select {min-height:44px;border-radius:8px;background:#f3f3f3;padding:10px 14px}
+.history-filter input[type=number] {max-width:120px}

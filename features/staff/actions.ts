@@ -38,7 +38,7 @@ export async function signIn(_: string, fields: FormData) {
   const token = randomBytes(32).toString('hex');
   if (!await rpc('mmt_staff_login', {actor, credential: hash(token)})) return denied;
   (await cookies()).set(cookie, token, {httpOnly:true, sameSite:'lax', secure:process.env.NODE_ENV==='production', path:'/admin', maxAge:28800});
-  redirect('/admin/kitchen');
+  redirect('/admin');
 }
 
 async function staffCredential() {
@@ -108,19 +108,18 @@ export async function addTable(fields: FormData) {
   redirect(added ? '/admin/tables?table=' + parsed.data : '/admin/tables?view=add&error=exists');
 }
 
-export async function confirmPayment(table:number, session:string, amount:number, latest:number, fields:FormData) {
-  const ok = await rpc('mmt_confirm_payment', {
-    credential: await staffCredential(), session_in: z.uuid().parse(session),
-    method_in: z.enum(['Cash','Scan']).parse(fields.get('method')),
-    expected_amount: z.int().nonnegative().parse(amount), latest_order: z.int().positive().parse(latest)
+export async function payPrintedBill(session:string, guest:string, orders:string, method:string) {
+  return rpc('mmt_pay_printed_bill',{
+    credential:await staffCredential(), session_in:z.uuid().parse(session),
+    guest_in:guest ? z.uuid().parse(guest) : '',
+    expected_orders:z.string().regex(/^\d+(,\d+)*$/).parse(orders),
+    method_in:z.enum(['Cash','Scan']).parse(method)
   });
-  const path='/admin/tables?table='+z.int().positive().parse(table);
-  redirect(path+'&view=payment'+(ok?'':'&error=changed'));
 }
 
 export async function closeTableSession(table:number, session:string) {
   const result=await rpc('mmt_close_session',{credential:await staffCredential(),session_in:z.uuid().parse(session)});
-  redirect('/admin/tables?table='+z.int().positive().parse(table)+(result==='closed'?'':'&view=payment')+'&closure='+result);
+  redirect('/admin/tables?table='+z.int().positive().parse(table)+'&closure='+result);
 }
 
 export async function loadStaffOrders() {
@@ -178,4 +177,72 @@ export async function deleteMenuItem(item:number) {
   const deleted=await rpc('mmt_delete_dish',{credential:await staffCredential(),item:z.int().positive().parse(item)});
   revalidatePath('/admin/menu');
   redirect(deleted?'/admin/menu?result=deleted':'/admin/menu?error=missing');
+}
+
+export async function saveMenuCategory(id:number, fields:FormData) {
+  const category=z.int().nonnegative().parse(id);
+  const name=z.string().trim().min(1).max(80).safeParse(fields.get('name'));
+  const result=name.success ? await rpc('mmt_save_category',{
+    credential:await staffCredential(), category_in:category, name_in:name.data
+  }) : 'invalid';
+  revalidatePath('/admin/menu');
+  redirect('/admin/menu?view=categories&result='+result);
+}
+
+export async function moveMenuCategory(id:number, fields:FormData) {
+  const direction=z.enum(['up','down']).parse(fields.get('direction'));
+  const result=await rpc('mmt_move_category',{
+    credential:await staffCredential(), category_in:z.int().positive().parse(id),
+    direction:direction==='up' ? -1 : 1
+  });
+  revalidatePath('/admin/menu');
+  redirect('/admin/menu?view=categories&result='+result);
+}
+
+export async function setCategoryEnabled(id:number, enabled:boolean) {
+  const saved=await rpc('mmt_set_category_enabled',{
+    credential:await staffCredential(),category_in:z.int().positive().parse(id),enabled_in:z.boolean().parse(enabled)
+  });
+  revalidatePath('/admin/menu');
+  redirect('/admin/menu?view=categories&result='+(saved ? (enabled?'enabled':'disabled') : 'missing'));
+}
+
+export async function deleteMenuCategory(id:number) {
+  const result=await rpc('mmt_delete_category',{
+    credential:await staffCredential(),category_in:z.int().positive().parse(id)
+  });
+  revalidatePath('/admin/menu');
+  redirect('/admin/menu?view=categories&result='+result);
+}
+
+export async function loadStaffReport(range:{from:string;to:string;period:'day'|'week'|'month'}) {
+  const report=await rpc('mmt_staff_report',{
+    credential:await staffCredential(),start_day:range.from,end_day:range.to,bucket_in:range.period
+  });
+  if (!report) redirect('/admin/kitchen');
+  return report;
+}
+
+export async function loadStaffOverview() {
+  const overview=await rpc('mmt_staff_overview',{credential:await staffCredential()});
+  if (!overview) redirect('/admin/login');
+  return overview;
+}
+
+export async function loadBillHistory({bill,order,offset,table,from,to,method}:{
+  bill:number;order:number;offset:number;table:number;from:string;to:string;method:string
+}) {
+  const history=await rpc('mmt_bill_history',{
+    credential:await staffCredential(),
+    bill_in:z.int().min(0).max(2147483647).parse(bill),
+    order_in:z.int().nonnegative().parse(order),
+    offset_in:z.int().min(0).max(2147483647).parse(offset),
+    table_in:z.int().min(0).max(2147483647).parse(table),
+    from_in:z.union([z.literal(''),z.iso.date()]).parse(from),
+    to_in:z.union([z.literal(''),z.iso.date()]).parse(to),
+    method_in:z.enum(['','Cash','Scan']).parse(method)
+  });
+  if (!history) redirect('/admin/login');
+  if (history.role==='kitchen') redirect('/admin/kitchen');
+  return history;
 }

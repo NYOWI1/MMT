@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import {money, type Bill, type DiningTable} from '@/lib/types';
-import {PrintableReceipt, Receipt} from './table-billing';
+import BillPreview from './bill-preview';
 
 type Guest = DiningTable['guests'][number];
 
-export function IndividualBills({table,bills,selected,empty}: {
-  table:DiningTable; bills:Bill[]; selected?:Guest; empty:boolean
+export function IndividualBills({table,bills,selected,canPay}: {
+  table:DiningTable; bills:Bill[]; selected?:Guest; canPay:boolean
 }) {
   const base='/admin/tables?table='+table.number;
   const list=base+'&view=individual';
@@ -21,20 +21,8 @@ export function IndividualBills({table,bills,selected,empty}: {
       status:!items.length?'No orders':!paid?'Unpaid':paid===guest.orders.length?'Paid':'Part paid'
     };
   }
-  if (selected) {
-    const {total,status}=summary(selected);
-    const billsForGuest=bills.filter(b=>selected.orders.some(o=>b.orders.includes(o.number)));
-    const [bill]=billsForGuest;
-    if (bill?.guest && selected.orders.every(order=>bill.orders.includes(order.number))) {
-      return <Receipt table={table.number} bill={bill}/>;
-    }
-    const reference=billsForGuest.length ? 'Bill '+billsForGuest.map(b=>'#'+b.number).join(', ') : 'Individual bill preview';
-    return <PrintableReceipt table={table.number} guest={selected.name} reference={reference} time={new Date().toISOString()}
-      status={status} items={selected.orders.flatMap(o=>o.items.map(i=>({...i,guest:selected.name})))} total={total}/>;
-
-  }
+  if (selected) return <BillPreview table={table} bills={bills} guest={selected} canPay={canPay}/>;
   return <><p>Choose a guest to preview their itemized bill.</p>
-    {empty && <p role="status">All submitted items for this guest already have a bill.</p>}
     <section className="individual-list"><h2>{label}</h2>
       <table><thead><tr>{['Guest','Items','Total','Payment'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
         <tbody>{table.guests.map(guest=>{

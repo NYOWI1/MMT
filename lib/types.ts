@@ -32,6 +32,7 @@ export type DiningTable = {
 export type TableBoard = {role: Kitchen['role']; tables: DiningTable[]};
 
 export type Bill = {
+  paymentMethod?: 'Cash'|'Scan'|null;
   orders: number[];
   number: number; guest: string | null; time: string; status: 'Unpaid' | 'Paid'; total: number;
   items: {guest: string; name: string; qty: number; price: number}[];
@@ -43,7 +44,36 @@ export type StaffOrders = {
 };
 
 export type AdminMenu = {
-  categories:{id:number;name:string}[];
+  categories:{id:number;name:string;enabled:boolean}[];
   role:Kitchen['role'];
   items:(Omit<Dish,'archived'> & {categoryId:number; prepMinutes:number|null})[];
 };
+
+export type ReportRow = {
+  metric: 'sales'|'items'|'categories'|'hours'|'tables'|'requests';
+  label: string;
+  count: number|null;
+  amount: number|null;
+};
+export type StaffReport = {sales:number; orders:number; paidOrders:number; rows:ReportRow[]};
+
+export type StaffOverview = {
+  role: Kitchen['role'];
+  date: string;
+  activeOrders: number;
+  pendingRequests?: number;
+  tables?: DiningTable[];
+  sales?: number;
+};
+
+export type HistoricalBill = Omit<Bill,'items'> & {
+  table:number;
+  closedAt:string|null;
+  items?:Bill['items'];
+};
+export type BillHistory = {role:Kitchen['role'];bills:HistoricalBill[]};
+
+export type PrintPaymentResult =
+  | {numbers:number[];method:'Cash'|'Scan'}
+  | {combinedRequired:true}
+  | null;

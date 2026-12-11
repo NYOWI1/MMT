@@ -21,7 +21,7 @@ export function Ordering({
   view: string;
 }) {
   const [state, setState] = useState(initial),
-    [cat, setCat] = useState('All'),
+    [cat, setCat] = useState<string|null>(null),
     [query, setQuery] = useState(''),
     [dish, setDish] = useState<Dish | null>(null),
     [note, setNote] = useState(''),
@@ -99,9 +99,11 @@ export function Ordering({
     tabs = ['menu', 'cart', 'orders', 'service'],
     names = ['Menu', 'Table orders', 'My orders', 'Service'];
   const catalog = state.menu.filter(d => !d.archived);
+  const categories = [...new Set(catalog.map(dish => dish.category))];
+  const activeCategory = cat && categories.includes(cat) ? cat : null;
   const visible = catalog.filter(
     (d) =>
-      (cat === 'All' || d.category === cat) &&
+      (activeCategory === null || d.category === activeCategory) &&
       d.name.toLowerCase().includes(query.toLowerCase().trim())
   );
   const total = (items: { id: number; qty: number }[]) =>
@@ -152,18 +154,18 @@ export function Ordering({
             />
           </label>
           <div className='chips'>
-            {['All', ...new Set(catalog.map((d) => d.category))].map((c) => (
+            {[null, ...categories].map((c) => (
               <button
-                key={c}
-                aria-pressed={cat === c}
+                key={c === null ? 'all-categories' : 'category:'+c}
+                aria-pressed={activeCategory === c}
                 onClick={() => setCat(c)}
               >
-                {c}
+                {c ?? 'All'}
               </button>
             ))}
           </div>
           <div className='section'>
-            <h2>{cat === 'All' ? 'All dishes' : cat}</h2>
+            <h2>{activeCategory ?? 'All dishes'}</h2>
             <small>{visible.length} items</small>
           </div>
           <div className='grid'>

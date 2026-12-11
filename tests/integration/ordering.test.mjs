@@ -60,6 +60,29 @@ test('Table 05 shares a cart, snapshots only the submitting guest’s items and 
   assert.equal((await state('guest-a')).menu.find(d=>d.id===1).photo,'/food/0.webp');
   assert.equal((await state('guest-a')).orders[0].items[0].price,8000);
   assert.equal((await sql`select mmt_admin_menu('test-staff') as menu`)[0].menu.items.find(d=>d.id===1).prepMinutes,10);
+  const moveCategory=async (direction)=>(await sql`select mmt_move_category('test-staff',2,${direction}) as status`)[0].status;
+  assert.equal(await moveCategory(-1),'moved');
+  assert.equal((await state('guest-a')).menu[0].category,'Drinks');
+  assert.equal((await sql`select mmt_admin_menu('test-staff') as menu`)[0].menu.categories[0].name,'Drinks');
+  assert.equal(await moveCategory(-1),'boundary');
+  assert.equal(await moveCategory(1),'moved');
+  const enableRice=enabled=>sql`select mmt_set_category_enabled('test-staff',1,${enabled})`;
+  await enableRice(false);
+  const pausedMenu=(await state('guest-b')).menu;
+  assert.equal(pausedMenu.find(d=>d.id===1).available,false);
+  assert.equal(pausedMenu.some(d=>d.id===2),false);
+  await assert.rejects(()=>sql`select mmt_adjust(${q},'guest-b',1,1)`,/unavailable/i);
+  await assert.rejects(()=>sql`select mmt_place(${q},'guest-b',${randomUUID()})`,/unavailable/i);
+  await enableRice(true);
+  assert.equal((await state('guest-b')).menu.find(d=>d.id===1).available,true);
+  const removeCategory=async id=>(await sql`select mmt_delete_category('test-staff',${id}) as status`)[0].status;
+  assert.equal(await removeCategory(1),'in-use');
+  assert.equal((await sql`select mmt_save_category('test-staff',0,'Seasonal') as status`)[0].status,'saved');
+  const [{id:seasonal}]=await sql`select id from categories where name='Seasonal'`;
+  assert.equal(await removeCategory(seasonal),'deleted');
+  const menuAfterDelete=(await sql`select mmt_admin_menu('test-staff') as menu`)[0].menu;
+  assert.equal(menuAfterDelete.categories.some(c=>c.id===seasonal),false);
+  await assert.rejects(()=>sql`select mmt_edit_dish('test-staff',1,'Rice',${seasonal},8000,'',0,'',true)`,/Category no longer exists/);
   const availability=value=>sql`select mmt_set_availability('test-staff',1,${value})`;
   await availability(false);
   assert.equal((await state('guest-a')).menu.find(d=>d.id===1).available,false);
@@ -155,6 +178,83 @@ test('Table 05 shares a cart, snapshots only the submitting guest’s items and 
   assert.equal((await state('next-party')).groupOrders.length,0);
   assert.deepEqual(await serviceOrders(),[]);
   assert.equal((await sql`select count(*)::int as n from orders`)[0].n,3);
+  const [reportRow]=await sql`select mmt_staff_report('test-staff',
+    (now() at time zone 'Asia/Bangkok')::date,(now() at time zone 'Asia/Bangkok')::date,'week') as report`;
+  const overview=async()=>(await sql`select mmt_staff_overview('test-staff') as overview`)[0].overview;
+  const summaryToday=await overview();
+  assert.equal(summaryToday.sales,43998);
+  assert.equal(summaryToday.activeOrders,0);
+  assert.equal(summaryToday.pendingRequests,0);
+  assert.equal(summaryToday.tables.filter(t=>t.opened).length,1);
+  await sql`update admin_users set role='kitchen' where id=${actor}`;
+  const kitchenOverview=await overview();
+  assert.equal(kitchenOverview.role,'kitchen');
+  assert.equal(kitchenOverview.sales,undefined);
+  assert.equal(kitchenOverview.tables,undefined);
+  await sql`update admin_users set role='admin' where id=${actor}`;
+  assert.equal(reportRow.report.sales,43998);
+  assert.equal(reportRow.report.orders,3);
+  assert.equal(reportRow.report.paidOrders,3);
+  assert.equal(reportRow.report.rows.find(row=>row.metric==='sales').amount,43998);
+  assert.equal(reportRow.report.rows.find(row=>row.metric==='items').count,5);
+  const [guestReport]=await sql`select mmt_staff_report('next-party',current_date,current_date,'day') as report`;
+  assert.equal(guestReport.report,null);
+  const [historic]=await sql`select mmt_bill_history('test-staff',0,${latest},0) as history`;
+  assert.equal(historic.history.bills.length,1);
+  const [historicBill]=historic.history.bills;
+  assert.ok(historicBill.closedAt);
+  assert.deepEqual(historicBill.orders,[latest]);
+  assert.equal(historicBill.status,'Paid');
+  assert.equal(historicBill.paymentMethod,'Scan');
+  const [receipt]=await sql`select mmt_bill_history('test-staff',${historicBill.number},0,0) as history`;
+  assert.ok(receipt.history.bills[0].items.length);
+  assert.equal(receipt.history.bills[0].paymentMethod,'Scan');
+  const [cash]=await sql`select mmt_bill_history('test-staff',0,${fresh},0) as history`;
+  assert.equal(cash.history.bills[0].paymentMethod,'Cash');
+  const [{day}]=await sql`select to_char(now() at time zone 'Asia/Bangkok','YYYY-MM-DD') as day`;
+  const filterBills=async (order,table,from,to,method)=>(await sql`select mmt_bill_history(
+    'test-staff',0,${order},0,${table},${from},${to},${method}) as history`)[0].history.bills;
+  const individualNumber=issued.find(Boolean);
+  const [individualHistory]=await sql`select mmt_bill_history('test-staff',${individualNumber},0,0,0,'','','') as history`;
+  assert.deepEqual(individualHistory.history.bills,[]);
+  assert.ok((await filterBills(0,5,day,day,'')).every(b=>b.guest===null));
+  assert.deepEqual((await filterBills(fresh,5,day,day,'Cash')).map(b=>b.number),[cash.history.bills[0].number]);
+  assert.deepEqual(await filterBills(fresh,5,day,day,'Scan'),[]);
+  assert.deepEqual(await filterBills(fresh,4,day,day,'Cash'),[]);
+  assert.deepEqual(await filterBills(fresh,5,'2000-01-01','2000-01-01','Cash'),[]);
+
+  const [deniedHistory]=await sql`select mmt_bill_history('next-party',0,0,0) as history`;
+  assert.equal(deniedHistory.history,null);
+
+  const nextSession=(await tables()).find(t=>t.number===5).session;
+  const [{result:closedEmpty}]=await sql`select mmt_close_session('test-staff',${nextSession}) as result`;
+  assert.equal(closedEmpty,'closed');
+  assert.equal((await tables()).find(t=>t.number===5).opened,null);
+  await sql`select mmt_join(${q},'Print guest A','print-a')`;
+  await sql`select mmt_join(${q},'Print guest B','print-b')`;
+  await sql`select mmt_adjust(${q},'print-a',2,1),mmt_adjust(${q},'print-b',2,1)`;
+  const [{a,b}]=await sql`select mmt_place(${q},'print-a',${randomUUID()}) as a,
+    mmt_place(${q},'print-b',${randomUUID()}) as b`;
+  const {session:printSession,guests:printGuests}=(await tables()).find(t=>t.number===5);
+  const guestA=printGuests.find(g=>g.name==='Print guest A').id;
+  const payPrint=async (guest,orders,method)=>(await sql`select mmt_pay_printed_bill(
+    'test-staff',${printSession},${guest},${orders},${method}) as result`)[0].result;
+  assert.equal(await payPrint(guestA,String(b),'Cash'),null);
+  const attempts=await Promise.all([payPrint(guestA,String(a),'Cash'),payPrint(guestA,String(a),'Cash')]);
+  assert.equal(attempts.filter(Boolean).length,1);
+  assert.equal(attempts.find(Boolean).method,'Cash');
+  const [{result:balanceOpen}]=await sql`select mmt_close_session('test-staff',${printSession}) as result`;
+  assert.equal(balanceOpen,'payment');
+  const combined=await payPrint('',String(b),'Scan');
+  assert.equal(combined.method,'Scan');
+  const [printed]=await sql`select mmt_bill_history('test-staff',${combined.numbers[0]},0,0,0,'','','') as history`;
+  assert.deepEqual(printed.history.bills[0].orders,[Number(b)]);
+  await sql`update orders set status='Served' where number in (${a},${b})`;
+  const [{result:closedAfterPrint}]=await sql`select mmt_close_session('test-staff',${printSession}) as result`;
+  assert.equal(closedAfterPrint,'closed');
+
+
+
   assert.equal(await state('guest-a'),null);
  }finally{await db.close();await rm(dir,{recursive:true,force:true})}
 });

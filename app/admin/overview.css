@@ -1,0 +1,6 @@
+.overview-board .overview-summary {margin-top:32px}
+.overview-board .overview-summary .floor-stat {background:#f3f3f3;color:#111}
+.overview-board .overview-summary small {color:#555}
+.overview-board .overview-summary .overview-sales {background:#000;color:#fff}
+.overview-board .overview-summary .overview-sales small {color:#fff}
+.overview-board .overview-kitchen {margin-top:clamp(24px,5vw,64px);width:min(100%,203px)}

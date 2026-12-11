@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import {randomUUID} from 'node:crypto';
 import {notFound} from 'next/navigation';
+import CategoryManager from '@/features/staff/category-manager';
 import MenuItemForm from '@/features/staff/menu-item-form';
-import DeleteDishDialog from '@/features/staff/delete-dish-dialog';
+import MenuDeleteDialog from '@/features/staff/menu-delete-dialog';
 import {loadAdminMenu, setAvailability} from '@/features/staff/actions';
 import StaffSidebar from '@/features/staff/staff-sidebar';
 import {money} from '@/lib/types';
@@ -17,7 +18,7 @@ export default async function AdminMenuPage({searchParams}:{searchParams:Promise
   return <main className="staff-board catalog-board"><StaffSidebar role={menu.role} active="menu"/>
     <div className="kitchen-content">
       <header>Myint Myat Thu Restaurant<span>{date}</span></header>
-      {query.view==='add' || item ? <><h1>{item?'Edit food item':'Add food item'}</h1><MenuItemForm key={item?.id??'new'} categories={menu.categories} target={item?.id??randomUUID()} item={item}/></> : <>
+      {query.view==='categories' ? <CategoryManager categories={menu.categories} result={query.result}/> : query.view==='add' || item ? <><h1>{item?'Edit food item':'Add food item'}</h1><MenuItemForm key={item?.id??'new'} categories={menu.categories} target={item?.id??randomUUID()} item={item}/></> : <>
       <div className="catalog-heading"><h1>Menu management</h1><Link className="primary" href="/admin/menu?view=add">Add food item</Link></div><p>Choose which dishes guests can order.</p>
       {query.result==='added' && <p role="status">Dish added to the menu.</p>}
       {query.result==='updated' && <p role="status">Dish updated.</p>}
@@ -33,10 +34,10 @@ export default async function AdminMenuPage({searchParams}:{searchParams:Promise
                 <span className="availability-track" aria-hidden="true"/>{item.available?'Available':'Unavailable'}
               </button>
             </form></td>
-            <td><div className="catalog-actions"><Link aria-label={'Edit '+item.name} href={'/admin/menu?view=edit&item='+item.id}>Edit</Link><DeleteDishDialog id={item.id} name={item.name}/></div></td>
+            <td><div className="catalog-actions"><Link aria-label={'Edit '+item.name} href={'/admin/menu?view=edit&item='+item.id}>Edit</Link><MenuDeleteDialog id={item.id} name={item.name}/></div></td>
           </tr>)}</tbody>
         </table> : <p>No menu items yet.</p>}
-      </section></>}
+      </section><Link className="category-back" href="/admin/menu?view=categories">Manage categories</Link></>}
     </div>
   </main>;
 }

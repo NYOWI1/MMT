@@ -3,9 +3,15 @@ import postgres from 'postgres';
 import {createClient} from '@supabase/supabase-js';
 import {createHash} from 'node:crypto';
 import {cookies} from 'next/headers';
-import type {AdminMenu, Bill, Kitchen, OrderState, ServiceBoard, StaffOrders, TableBoard} from './types';
+import type {PrintPaymentResult, BillHistory, StaffOverview, StaffReport, AdminMenu, Bill, Kitchen, OrderState, ServiceBoard, StaffOrders, TableBoard} from './types';
 
 const signatures = {
+ mmt_pay_printed_bill:['credential','session_in','guest_in','expected_orders','method_in'],
+ mmt_bill_history:['credential','bill_in','order_in','offset_in','table_in','from_in','to_in','method_in'],
+ mmt_staff_overview:['credential'],
+ mmt_staff_report:['credential','start_day','end_day','bucket_in'],
+ mmt_delete_category:['credential','category_in'], mmt_set_category_enabled:['credential','category_in','enabled_in'],
+ mmt_move_category:['credential','category_in','direction'], mmt_save_category:['credential','category_in','name_in'],
  mmt_edit_dish:['credential','item','dish_name','category','price','description_in','prep','photo','available_in'],
  mmt_create_dish:['credential','request_id','dish_name','category','price','description_in','prep','photo','available_in'], mmt_delete_dish:['credential','item'],
  mmt_admin_menu:['credential'], mmt_set_availability:['credential','item','available_in'],
@@ -18,7 +24,7 @@ const signatures = {
  mmt_table:['q'], mmt_join:['q','guest_name','credential'], mmt_state:['q','credential'],
  mmt_adjust:['q','credential','item','delta','kitchen_note'], mmt_place:['q','credential','request_key']
 } as const;
-type Result={mmt_edit_dish:boolean;mmt_create_dish:number;mmt_delete_dish:boolean;mmt_admin_menu:AdminMenu|null;mmt_set_availability:boolean;mmt_staff_orders:StaffOrders|null;mmt_close_session:"closed"|"payment"|"orders"|"requests";mmt_confirm_payment:boolean;mmt_add_table:boolean;mmt_issue_bill:number|null;mmt_bills:Bill[];mmt_tables:TableBoard|null;mmt_request_service:string;mmt_service_board:ServiceBoard|null;mmt_handle_service:boolean;mmt_staff_login:boolean;mmt_staff_logout:null;mmt_kitchen:Kitchen|null;mmt_advance:boolean;mmt_table:number|null;mmt_join:null;mmt_state:OrderState|null;mmt_adjust:null;mmt_place:number};
+type Result={mmt_pay_printed_bill:PrintPaymentResult;mmt_bill_history:BillHistory|null;mmt_staff_overview:StaffOverview|null;mmt_staff_report:StaffReport|null;mmt_delete_category:"deleted"|"in-use"|"missing";mmt_set_category_enabled:boolean;mmt_move_category:"moved"|"boundary"|"missing";mmt_save_category:"saved"|"invalid"|"missing"|"duplicate";mmt_edit_dish:boolean;mmt_create_dish:number;mmt_delete_dish:boolean;mmt_admin_menu:AdminMenu|null;mmt_set_availability:boolean;mmt_staff_orders:StaffOrders|null;mmt_close_session:"closed"|"payment"|"orders"|"requests";mmt_confirm_payment:boolean;mmt_add_table:boolean;mmt_issue_bill:number|null;mmt_bills:Bill[];mmt_tables:TableBoard|null;mmt_request_service:string;mmt_service_board:ServiceBoard|null;mmt_handle_service:boolean;mmt_staff_login:boolean;mmt_staff_logout:null;mmt_kitchen:Kitchen|null;mmt_advance:boolean;mmt_table:number|null;mmt_join:null;mmt_state:OrderState|null;mmt_adjust:null;mmt_place:number};
 let local: ReturnType<typeof postgres>|undefined;
 export async function rpc<K extends keyof Result>(name:K,args:Record<string,string|number|boolean>):Promise<Result[K]>{
  if(process.env.NODE_ENV==='development' && process.env.MMT_LOCAL_DB){
